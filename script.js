@@ -1,160 +1,135 @@
-// 1. Global Array (Holds our current market updates in memory)
+// 1. State (Single source of truth using structured objects)
 let trackerItems = [];
+let currentUsdRate = 0;
 
 // 2. Grab DOM elements
 const priceList = document.querySelector("#price-list");
 const addBtn = document.querySelector("#add-btn");
 const priceInput = document.querySelector("#price-input");
+const productInput = document.querySelector("#product-input");
 const clearButton = document.querySelector("#clear-button");
 const searchInput = document.querySelector("#search-input");
-const productInput = document.querySelector("#product-input");
 const totalCountElement = document.querySelector("#total-items");
 const totalValueElement = document.querySelector("#total-value");
+const rateCard = document.querySelector("#live-rate-card");
 
-// 3. Update Summary Function (Uses .reduce())
-function updateSummary() {
-  totalCountElement.textContent = trackerItems.length;
+// 3. Currency Helper
+function convertEtbToUsd(priceInEtb) {
+  if (currentUsdRate === 0) return "0.00";
+  return (priceInEtb * currentUsdRate).toFixed(2);
+}
 
-  const totalValue = trackerItems.reduce((sum, item) => {
-    // Extracts price number from string format like "teff - 15000 ETB"
-    const pricePart = item.split("-")[1];
-    const price = parseFloat(pricePart) || 0;
-    return sum + price;
-  }, 0);
+// 4. Update Summary Totals
+function updateSummary(items = trackerItems) {
+  totalCountElement.textContent = items.length;
 
+  const totalValue = items.reduce((sum, item) => sum + item.price, 0);
   totalValueElement.textContent = totalValue.toLocaleString();
 }
 
-// 4. Helper Function: Redraws the UI from our array
+// 5. Render UI from State
 function renderList(itemsToRender = trackerItems) {
-  priceList.innerHTML = ""; // Clear existing list HTML
+  priceList.innerHTML = "";
 
-  itemsToRender.forEach(function (item) {
-    priceList.innerHTML += `<li>${item}</li>`;
+  itemsToRender.forEach((item) => {
+    const convertedUsd = convertEtbToUsd(item.price);
+    const li = document.createElement("li");
+    li.classList.add("market-item");
+
+    li.innerHTML = `
+      <span class="product-name">${item.name}</span>
+      <span class="product-price">${item.price.toLocaleString()} ETB</span>
+      <span class="usd-badge" style="color: #4a5664; font-size: 0.9em;">(≈ $${convertedUsd} USD)</span>
+      <button class="delete-btn" data-id="${item.id}" style="margin-left: 8px;">✕</button>
+    `;
+
+    priceList.appendChild(li);
   });
 
-  // Automatically update summary numbers whenever the list renders
-  updateSummary();
+  updateSummary(itemsToRender);
 }
- 
-// 5. PAGE LOAD: Restore array from localStorage
-const storedListString = localStorage.getItem("allProducts");
 
-if (storedListString !== null) {
-  trackerItems = JSON.parse(storedListString);
+// 6. Save & Refresh Helper
+function saveAndRender() {
+  localStorage.setItem("allProducts", JSON.stringify(trackerItems));
   renderList();
 }
 
-// 6. CLICK EVENT: Add new product updates
-addBtn.addEventListener("click", function () {
-  const enteredPrice = priceInput.value;
-  const enteredProduct = productInput.value.trim();
-
-  // Validation
-  if (enteredProduct !== "" && enteredPrice !== "" && !isNaN(Number(enteredPrice))) {
-    const newItem = `${enteredProduct} - ${enteredPrice} ETB`;
-
-    // A. Add new item to our array
-    trackerItems.push(newItem);
-
-    // B. Save updated array to localStorage
-    localStorage.setItem("allProducts", JSON.stringify(trackerItems));
-
-    // C. Redraw the screen clean from the updated array!
-    renderList();
-
-    // Clear inputs 
-    priceInput.value = "";
-    productInput.value = "";
-  } else {
-    alert("Please enter a valid product and price!");
-  }
-});
-function addNewItem(product, priceInEbt) {
-const convertedUsd =convertEtbToUsd(priceInEbt);  
-
-const itemCard = document.createElement("div");
-itemCard.classList.add("market-item");
-itemCard.innerHTML = `
-    <span class="product-name">${product}</span>
-    <span class="product-price">${priceInEbt} ETB</span>
-    <span class="usd-badge" style="color: #4a5664; font-size: 0.9em;">(≈ $${convertedUsd} USD)</span>
-  `;
-
-document.getElementById("items-container").appendChild(itemCard);
-
-
-} 
-
-// 7. CLICK EVENT: Clear all items
-clearButton.addEventListener("click", function () {
-  trackerItems = []; // Reset array to empty
-  localStorage.removeItem("allProducts"); // Remove items from local storage
-  renderList(); // Redraw list to show empty
-});
-
-// 8. INPUT EVENT: Real-time search filter
-searchInput.addEventListener("input", function () {
-  const searchText = searchInput.value.toLowerCase();
-  
-  const searchResults = trackerItems.filter(function (item) {
-    return item.toLowerCase().includes(searchText);
-  });
-
-  renderList(searchResults);
-});
-
-let currentUsdRate=0;
-
-
+// 7. Fetch Live Exchange Rate (Async / Await)
 async function fetchLiveMarketData() {
   try {
-    // 1. Try block: Attempt the risky operation
-
-
-  const RateCard = document.getElementById("live-rate-card");
-
-  RateCard.textContent = "Fetching live market rates...";
-
-
+    rateCard.textContent = "Fetching live market rates...";
     const response = await fetch("https://api.exchangerate-api.com/v4/latest/ETB");
-    
+
     if (!response.ok) {
       throw new Error("Network response was not ok");
     }
-    
+
     const data = await response.json();
-    const etbToUsdRate = data.rates.USD;
-    currentUsdRate = etbToUsdRate;
-    RateCard.textContent = `Live Exchange Rate: 1 USD = ${etbToUsdRate} ETB`;
+    currentUsdRate = data.rates.USD;
 
-    console.log("Successfully rendered live data on UI:", data);
-    
+    // 1 USD = (1 / ETB-to-USD rate) ETB
+    const oneUsdInEtb = (1 / currentUsdRate).toFixed(2);
+    rateCard.textContent = `Live Rate: 1 USD = ${oneUsdInEtb} ETB`;
+
+    // Re-render list so existing items immediately update their USD badges
+    renderList();
   } catch (error) {
-    // 2. Catch block: Handles any errors if the try block fails
-    console.error("Something went wrong while fetching:", error.message);
-    alert("Failed to fetch live market data. Please check your internet connection.");
-    const RateCard = document.getElementById("Live-Rate-Data");
-    RateCard.textContent = "Failed to load live market rates.";
+    console.error("Error fetching market data:", error.message);
+    rateCard.textContent = "Offline mode: Live exchange rate unavailable.";
   }
 }
 
+// 8. Event Listeners
+addBtn.addEventListener("click", () => {
+  const name = productInput.value.trim();
+  const price = parseFloat(priceInput.value);
 
+  if (name !== "" && !isNaN(price) && price > 0) {
+    trackerItems.push({
+      id: Date.now(), // Unique ID for deleting later
+      name: name,
+      price: price
+    });
 
-function convertEtbToUsd(priceInEbt) {
-
-
-  if (currentUsdRate === 0) {
-    return "0.00"; // Return 0 if the rate hasn't been fetched yet
+    saveAndRender();
+    productInput.value = "";
+    priceInput.value = "";
+  } else {
+    alert("Please enter a valid product name and positive price.");
   }
-  return (priceInEbt * currentUsdRate).toFixed(2);    
+});
 
+// Event Delegation for Deleting Single Items
+priceList.addEventListener("click", (event) => {
+  if (event.target.classList.contains("delete-btn")) {
+    const idToDelete = Number(event.target.dataset.id);
+    trackerItems = trackerItems.filter((item) => item.id !== idToDelete);
+    saveAndRender();
+  }
+});
 
+clearButton.addEventListener("click", () => {
+  trackerItems = [];
+  localStorage.removeItem("allProducts");
+  renderList();
+});
+
+searchInput.addEventListener("input", () => {
+  const searchText = searchInput.value.toLowerCase();
+  const filtered = trackerItems.filter((item) =>
+    item.name.toLowerCase().includes(searchText)
+  );
+  renderList(filtered);
+});
+
+// 9. Initialize App on Page Load
+const storedData = localStorage.getItem("allProducts");
+if (storedData !== null) {
+  // Filter out any old string-format items from before the upgrade
+  const parsed = JSON.parse(storedData);
+  trackerItems = parsed.filter((item) => typeof item === "object" && item !== null);
+  renderList();
 }
 
-// Call the function so it runs when the page loads!
 fetchLiveMarketData();
-
-
-
-
