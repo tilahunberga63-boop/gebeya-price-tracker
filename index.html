@@ -4,27 +4,59 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gebeya Price Tracker 🛒</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header> 
-<h1>Gebeya Price Tracker 🛒</h1>
-<p>Track real-time market prices across local markets</p>
-</header> 
-<main>
-  <h2>Add New Item</h2>
-  <label for="product-input">product Name </label>
-  <input type="text" id="product-input" placeholder="e.g.,teff">
-  <label for="price-input">Price in ETB 💵</label>
-  <input type="number" id="price-input" placeholder="e.g., 11000">
-  <br><br>
-  <button id="add-btn">Add Price Update</button>
-  <br><br>
-  <button id="clear-button">clear all</button>
+    <h1>Gebeya Price Tracker 🛒</h1>
+    <p>Track real-time market prices across local markets</p>
+  </header> 
 
-  <h2>Recent Market Prices</h2>
-  <ul id="price-list"></ul>
-</main>
+  <main class="container">
+    <!-- Summary Dashboard -->
+    <div class="summary-box">
+      <p>Total Items: <span id="total-items">0</span></p>
+      <p>Total Value: <span id="total-value">0</span> ETB</p>
+    </div>
+
+    <!-- Search Existing Products -->
+    <div class="search-container">
+      <label for="search-input">Search Products</label>
+      <input type="text" id="search-input" placeholder="Search products...">
+    </div>
+
+    <br>
+
+    <!-- Enter a New Product -->
+    <h2>Add New Item</h2>
+    <div class="form-group">
+      <label for="product-input">Product Name</label>
+      <input type="text" id="product-input" placeholder="e.g., teff">
+    </div>
+
+    <div class="form-group">
+      <label for="price-input">Price in ETB 💵</label>
+      <input type="number" id="price-input" placeholder="e.g., 11000">
+    </div>
+
+    <button id="add-btn">Add Price Update</button>
+    <br>
+    <button id="clear-button">Clear All</button>
+
+    <h2>Recent Market Prices</h2>
+    <ul id="price-list"></ul>
+
+   
+<!-- Live Market Rate Card -->
+<div id="live-rate-card" class="rate-card" style="background-color: #e3f2fd; padding: 10px; border-radius: 6px; margin-bottom: 15px; text-align: center; font-weight: 500; color: #0d47a1;">
+  🔄 Loading live market rates...
+</div>
+
+    </div>
+  </main>
 
   <script src="script.js"></script>
-</main>
-</body></html>
+</body>
+</html>
+
+
